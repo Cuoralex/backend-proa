@@ -1,5 +1,6 @@
 package com.cesde.proa.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -28,5 +29,6 @@ public class Professional {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_servicio")
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private Servicio servicio;
 }

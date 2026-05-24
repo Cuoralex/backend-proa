@@ -1,27 +1,58 @@
 package com.cesde.proa.controller;
 
 import com.cesde.proa.service.CleaningService;
+
 import org.springframework.beans.factory.annotation.Autowired;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.*;
+
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/data")
 @CrossOrigin(origins = "http://localhost:5173")
 public class DataUploadController {
 
+    private final CleaningService cleaningService;
+
     @Autowired
-    private CleaningService cleaningService;
+    public DataUploadController(
+            CleaningService cleaningService
+    ) {
+
+        this.cleaningService =
+                cleaningService;
+    }
 
     @PostMapping("/upload-atb")
-    public ResponseEntity<?> processReport(@RequestParam("file") MultipartFile file) {
-        // Ejecuta el "Paso a Paso" de limpieza: filtra tópicos y duplicados (HU09)
-        boolean success = cleaningService.processAndSave(file);
-        if (success) {
-            return ResponseEntity.ok("Reporte ATB procesado y limpiado correctamente");
-        } else {
-            return ResponseEntity.badRequest().body("Error al procesar el archivo. Verifique el formato.");
+    public ResponseEntity<?> processReport(
+
+            @RequestParam("file")
+            MultipartFile file
+
+    ) {
+
+        try {
+
+            Map<String, Object> result =
+
+                    cleaningService
+                            .processAndSave(file);
+
+            return ResponseEntity.ok(result);
+
+        } catch (Exception e) {
+
+            return ResponseEntity
+                    .status(
+                            HttpStatus.INTERNAL_SERVER_ERROR
+                    )
+                    .body(e.getMessage());
         }
     }
 }

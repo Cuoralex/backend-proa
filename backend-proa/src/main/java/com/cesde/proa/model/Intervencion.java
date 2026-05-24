@@ -13,21 +13,15 @@ public class Intervencion {
     @Column(name = "id_intervencion")
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_prescripcion")
-    private Prescripcion prescripcion;
+    private boolean escalar;
 
-    private Boolean suspender;
+    private boolean desescalar;
 
-    private Boolean escalar;
+    private boolean suspender;
 
-    private Boolean desescalar;
+    private boolean ram;
 
-    @Column(name = "ajuste_dosis")
-    private Boolean ajusteDosis;
-
-    @Column(name = "reaccion_adversa")
-    private Boolean reaccionAdversa;
-
-    private String observacion;
+    @ManyToOne
+    @JoinColumn(name = "id_ronda")
+    private RondaProa ronda;
 }

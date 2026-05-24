@@ -20,4 +20,11 @@ public class AuthService {
     public Optional<Professional> authenticate(String documentNumber) {
         return professionalRepository.findByDocumento(documentNumber);
     }
+
+    public Professional register(
+        Professional professional
+    ) {
+
+        return professionalRepository.save(professional);
+    }
 }

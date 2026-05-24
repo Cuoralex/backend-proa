@@ -15,15 +15,10 @@ public class RondaProa {
     @Column(name = "id_ronda")
     private Long id;
 
-    private LocalDate fecha;
+    @Column(name = "fecha_ronda")
+    private LocalDate fechaRonda;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "id_paciente")
     private Paciente paciente;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_profesional")
-    private Professional profesional;
-
-    private String observaciones;
 }
