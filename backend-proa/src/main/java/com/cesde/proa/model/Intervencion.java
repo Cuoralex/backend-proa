@@ -21,7 +21,26 @@ public class Intervencion {
 
     private boolean ram;
 
+    @Column(name = "ajuste_dosis")
+    private boolean ajusteDosis;
+
+    @Column(name = "reaccion_adversa")
+    private boolean reaccionAdversa;
+
+    @Column(name = "observacion")
+    private String observacion;
+
     @ManyToOne
-    @JoinColumn(name = "id_ronda")
+    @JoinColumn(
+            name = "id_ronda",
+            nullable = false
+    )
     private RondaProa ronda;
+
+    @ManyToOne
+    @JoinColumn(
+            name = "id_prescripcion",
+            nullable = false
+    )
+    private Prescripcion prescripcion;
 }

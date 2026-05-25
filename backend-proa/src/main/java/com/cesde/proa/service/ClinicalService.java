@@ -24,7 +24,7 @@ public class ClinicalService {
     ) {
 
         return intervencionRepository
-                .findByPrescripcionRondaPacienteIdOrderByIdDesc(
+                .findByRonda_IdOrderByIdDesc(
                         pacienteId
                 );
     }
