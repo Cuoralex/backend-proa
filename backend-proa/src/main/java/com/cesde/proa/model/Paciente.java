@@ -33,4 +33,9 @@ public class Paciente {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_servicio")
     private Servicio servicio;
+
+    public String getNombrePaciente() {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'getNombrePaciente'");
+    }
 }

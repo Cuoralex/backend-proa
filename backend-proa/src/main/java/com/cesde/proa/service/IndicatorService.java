@@ -1,226 +1,254 @@
 package com.cesde.proa.service;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.Query;
+import com.cesde.proa.model.Intervencion;
+import com.cesde.proa.repository.IntervencionRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class IndicatorService {
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    @Autowired
+    private IntervencionRepository intervencionRepository;
 
     public Map<String, Object> getDashboardData() {
+
+        List<Intervencion> intervenciones =
+                intervencionRepository.findAll();
+
+        long adecuados =
+                intervenciones.stream()
+                        .filter(i -> !i.isSuspender())
+                        .count();
+
+        long inadecuados =
+                intervenciones.stream()
+                        .filter(Intervencion::isSuspender)
+                        .count();
+
+        long escalar =
+                intervenciones.stream()
+                        .filter(Intervencion::isEscalar)
+                        .count();
+
+        long desescalar =
+                intervenciones.stream()
+                        .filter(Intervencion::isDesescalar)
+                        .count();
+
+        long ram =
+                intervenciones.stream()
+                        .filter(Intervencion::isRam)
+                        .count();
+
+        long suspender =
+                intervenciones.stream()
+                        .filter(Intervencion::isSuspender)
+                        .count();
+
+        double total =
+                adecuados + inadecuados;
+
+        double adecuadoPorcentaje =
+                total > 0
+                        ? (adecuados * 100.0) / total
+                        : 0;
+
+        double inadecuadoPorcentaje =
+                total > 0
+                        ? (inadecuados * 100.0) / total
+                        : 0;
+
+        List<Map<String, Object>> monthlyData =
+                List.of(
+                        Map.of(
+                                "month", "Actual",
+                                "adequate", adecuadoPorcentaje,
+                                "inadequate", inadecuadoPorcentaje
+                        )
+                );
+
+        List<Map<String, Object>> interventionTrend =
+                List.of(
+                        Map.of(
+                                "month", "Actual",
+                                "desescalar", desescalar,
+                                "escalar", escalar,
+                                "ram", ram,
+                                "suspender", suspender
+                        )
+                );
+
+        Map<String, List<Intervencion>> grouped =
+                intervenciones.stream()
+                        .filter(i ->
+                                i.getRonda() != null
+                                        && i.getRonda().getPaciente() != null
+                                        && i.getRonda().getPaciente().getServicio() != null
+                        )
+                        .collect(
+                                Collectors.groupingBy(
+                                        i -> i.getRonda()
+                                                .getPaciente()
+                                                .getServicio()
+                                                .getNombreServicio()
+                                )
+                        );
+
+        List<Map<String, Object>> serviceBreakdown =
+                new ArrayList<>();
+
+        for (
+                Map.Entry<String, List<Intervencion>> entry
+                        : grouped.entrySet()
+        ) {
+
+            String servicio =
+                    entry.getKey();
+
+            List<Intervencion> lista =
+                    entry.getValue();
+
+            long totalServicio =
+                    lista.size();
+
+            long adecuadosServicio =
+                    lista.stream()
+                            .filter(i -> !i.isSuspender())
+                            .count();
+
+            long inadecuadosServicio =
+                    lista.stream()
+                            .filter(Intervencion::isSuspender)
+                            .count();
+
+            long intervencionesServicio =
+                    lista.stream()
+                            .filter(i ->
+                                    i.isEscalar()
+                                            || i.isDesescalar()
+                                            || i.isRam()
+                                            || i.isSuspender()
+                            )
+                            .count();
+
+            double porcentajeAdecuado =
+                    totalServicio > 0
+                            ? (adecuadosServicio * 100.0)
+                            / totalServicio
+                            : 0;
+
+            Map<String, Object> row =
+                    new HashMap<>();
+
+            row.put(
+                    "service",
+                    servicio
+            );
+
+            row.put(
+                    "total",
+                    totalServicio
+            );
+
+            row.put(
+                    "adequate",
+                    adecuadosServicio
+            );
+
+            row.put(
+                    "inadequate",
+                    inadecuadosServicio
+            );
+
+            row.put(
+                    "adequateRate",
+                    porcentajeAdecuado
+            );
+
+            row.put(
+                    "interventions",
+                    intervencionesServicio
+            );
+
+            serviceBreakdown.add(row);
+        }
+
+        List<Map<String, Object>> alerts =
+                new ArrayList<>();
+        
+        if (suspender > 50) {
+
+        alerts.add(
+                Map.of(
+                "patient",
+                "PROA",
+                "message",
+                suspender +
+                " suspensiones registradas",
+                "type",
+                "critical"
+                )
+        );
+        }
+
+        if (escalar > 0) {
+
+        alerts.add(
+                Map.of(
+                "patient",
+                "PROA",
+                "message",
+                escalar +
+                " intervenciones de escalamiento",
+                "type",
+                "warning"
+                )
+        );
+        }
+
+        if (desescalar > 0) {
+
+        alerts.add(
+                Map.of(
+                "patient",
+                "PROA",
+                "message",
+                desescalar +
+                " intervenciones de desescalamiento",
+                "type",
+                "success"
+                )
+        );
+        }
 
         Map<String, Object> response =
                 new HashMap<>();
 
         response.put(
                 "monthlyData",
-                getUsoEmpiricoVsDirigido()
+                monthlyData
         );
 
         response.put(
                 "interventionTrend",
-                getIntervenciones()
+                interventionTrend
         );
 
         response.put(
                 "serviceBreakdown",
-                getServicios()
+                serviceBreakdown
+        );
+
+        response.put(
+        "alerts",
+        alerts
         );
 
         return response;
     }
-
-    private List<Map<String, Object>>
-    getUsoEmpiricoVsDirigido() {
-
-        String sql = """
-
-            SELECT
-                'Prescripciones' AS mes,
-
-                SUM(
-                    CASE
-                        WHEN tratamiento_empirico = 1
-                        THEN 1
-                        ELSE 0
-                    END
-                ) AS adecuado,
-
-                SUM(
-                    CASE
-                        WHEN tratamiento_dirigido = 1
-                        THEN 1
-                        ELSE 0
-                    END
-                ) AS inadecuado
-
-            FROM prescripciones
-
-        """;
-
-        Query query =
-                entityManager.createNativeQuery(sql);
-
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows =
-                query.getResultList();
-
-        List<Map<String, Object>> result =
-                new ArrayList<>();
-
-        for (Object[] row : rows) {
-
-            Map<String, Object> item =
-                    new HashMap<>();
-
-            item.put(
-                    "mes",
-                    row[0].toString()
-            );
-
-            item.put(
-                    "adecuado",
-                    row[1] != null
-                            ? ((Number) row[1]).doubleValue()
-                            : 0
-            );
-
-            item.put(
-                    "inadecuado",
-                    row[2] != null
-                            ? ((Number) row[2]).doubleValue()
-                            : 0
-            );
-
-            result.add(item);
-        }
-
-        return result;
-    }
-        
-    private List<Map<String, Object>>
-    getIntervenciones() {
-
-    List<Map<String, Object>> result =
-            new ArrayList<>();
-
-    Map<String, Object> item =
-            new HashMap<>();
-
-    item.put("mes", "Actual");
-
-    item.put("desescalar", 0);
-
-    item.put("suspender", 0);
-
-    item.put("escalar", 0);
-
-    item.put("ram", 0);
-
-    result.add(item);
-
-    return result;
-}
-    
-    private List<Map<String, Object>>
-    getServicios() {
-
-        String sql = """
-
-            SELECT
-
-                s.nombre_servicio,
-
-                COUNT(p.id_prescripcion) AS total,
-
-                SUM(
-                    CASE
-                        WHEN p.tratamiento_empirico = 1
-                        THEN 1
-                        ELSE 0
-                    END
-                ) AS adecuado,
-
-                SUM(
-                    CASE
-                        WHEN p.tratamiento_dirigido = 1
-                        THEN 1
-                        ELSE 0
-                    END
-                ) AS inadecuado
-
-            FROM prescripciones p
-
-            INNER JOIN rondas_proa r
-                ON p.id_ronda = r.id_ronda
-
-            INNER JOIN pacientes pa
-                ON r.id_paciente = pa.id_paciente
-
-            INNER JOIN servicios s
-                ON pa.id_servicio = s.id_servicio
-
-            GROUP BY s.nombre_servicio
-
-        """;
-
-        Query query =
-                entityManager.createNativeQuery(sql);
-
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows =
-                query.getResultList();
-
-        List<Map<String, Object>> result =
-                new ArrayList<>();
-
-        for (Object[] row : rows) {
-
-            Map<String, Object> item =
-                    new HashMap<>();
-
-            item.put(
-                    "servicio",
-                    row[0].toString()
-            );
-
-            item.put(
-                    "total",
-                    row[1] != null
-                            ? ((Number) row[1]).intValue()
-                            : 0
-            );
-
-            item.put(
-                    "adecuado",
-                    row[2] != null
-                            ? ((Number) row[2]).intValue()
-                            : 0
-            );
-
-            item.put(
-                    "inadecuado",
-                    row[3] != null
-                            ? ((Number) row[3]).intValue()
-                            : 0
-            );
-
-            item.put(
-                    "intervenciones",
-                    0
-            );
-
-            result.add(item);
-        }
-
-        return result;
-    }
-
 }

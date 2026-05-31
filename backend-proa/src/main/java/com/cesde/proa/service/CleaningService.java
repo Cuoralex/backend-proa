@@ -11,7 +11,7 @@ import com.cesde.proa.repository.IntervencionRepository;
 import com.cesde.proa.repository.MedicamentoRepository;
 import com.cesde.proa.repository.PacienteRepository;
 import com.cesde.proa.repository.PrescripcionRepository;
-import com.cesde.proa.repository.RondaProaRepository;
+import com.cesde.proa.repository.RondaRepository;
 import com.cesde.proa.repository.ServicioRepository;
 
 import org.apache.poi.ss.usermodel.Cell;
@@ -24,6 +24,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 
@@ -43,7 +44,7 @@ public class CleaningService {
         private PacienteRepository pacienteRepository;
 
         @Autowired
-        private RondaProaRepository rondaRepository;
+        private RondaRepository rondaRepository;
 
         @Autowired
         private PrescripcionRepository prescripcionRepository;
@@ -54,6 +55,7 @@ public class CleaningService {
         @Autowired
         private IntervencionRepository intervencionRepository;
 
+        @Transactional
         public Map<String, Object> processAndSave(
                         MultipartFile file) {
 
@@ -185,6 +187,12 @@ public class CleaningService {
                                         RondaProa rondaGuardada =
                                                 rondaRepository.save(ronda);
 
+                                        System.out.println(
+                                                "RONDA ID: "
+                                                        + rondaGuardada.getId()
+                                        );
+
+
                                         Medicamento medicamento = medicamentoRepository
                                                         .findByNombre(
                                                                         medicamentoNombre)
@@ -226,23 +234,38 @@ public class CleaningService {
                                         prescripcionRepository.save(
                                                         prescripcion);
 
-                                        Intervencion intervencion = new Intervencion();
+
+                                        ronda.setFechaRonda(
+                                                LocalDate.now()
+                                        );
+
+                                        ronda.setPaciente(
+                                                paciente
+                                        );
+
+                                        Intervencion intervencion =
+                                                new Intervencion();
 
                                         intervencion.setEscalar(
-                                                        escalar);
+                                                escalar
+                                        );
 
                                         intervencion.setDesescalar(
-                                                        desescalar);
+                                                desescalar
+                                        );
 
                                         intervencion.setSuspender(
-                                                        suspender);
+                                                suspender
+                                        );
 
                                         intervencion.setRam(
-                                                        ram);
+                                                ram
+                                        );
 
                                         intervencion.setRonda(
-                                                        rondaGuardada);
-                                        
+                                                rondaGuardada
+                                        );
+
                                         intervencion.setAjusteDosis(
                                                 false
                                         );
@@ -260,7 +283,15 @@ public class CleaningService {
                                         );
 
                                         intervencionRepository.save(
-                                                        intervencion);
+                                                intervencion
+                                        );
+
+                                        System.out.println(
+                                                "INTERVENCION -> RONDA: "
+                                                        + intervencion
+                                                                .getRonda()
+                                                                .getId()
+                                        );
 
                                         imported++;
                                 }
@@ -302,6 +333,8 @@ public class CleaningService {
 
                         return response;
                 }
+        
+        
         }
 
         private String getCellValue(

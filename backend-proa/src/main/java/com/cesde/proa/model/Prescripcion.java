@@ -36,4 +36,9 @@ public class Prescripcion {
 
     @Column(name = "tratamiento_dirigido")
     private Boolean tratamientoDirigido;
+
+    public Object getDosis() {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'getDosis'");
+    }
 }
